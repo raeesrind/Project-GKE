@@ -22,7 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { FraudSpotterLogo } from "@/components/icons";
+import { AppLogo } from "@/components/icons";
 import { TransactionDetail } from "@/components/transaction-detail";
 import { DollarSign, Search, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -62,8 +62,8 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
-            <FraudSpotterLogo className="size-8 text-primary" />
-            <h1 className="text-xl font-semibold">FraudSpotter</h1>
+            <AppLogo className="size-8 text-primary" />
+            <h1 className="text-xl font-semibold">FraudGuard</h1>
           </div>
           <div className="relative mt-4">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

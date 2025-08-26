@@ -4,8 +4,8 @@ import { Toaster } from "@/components/ui/toaster"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
-  title: 'FraudSpotter',
-  description: 'AI-Powered Fraud Detection for Bank of Anthos',
+  title: 'FraudGuard',
+  description: 'External AI Fraud Mitigation Brain for Bank of Anthos',
 };
 
 export default function RootLayout({
