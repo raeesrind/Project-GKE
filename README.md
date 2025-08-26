@@ -1,5 +1,32 @@
-# Firebase Studio
+# FraudGuard
 
-This is a NextJS starter in Firebase Studio.
+FraudGuard is an external AI fraud mitigation brain for Bank of Anthos.
 
-To get started, take a look at src/app/page.tsx.
+## One-line pitch
+
+Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Anthos that watches transactions, scores risk with Gemini + rules, acts via the Bank API, orchestrates multi-step workflows across agents, and surfaces human-explainable rationales and audit logs — all deployed to GKE.
+
+## Motivation / Judges hook
+
+*   Demonstrates GKE + agentic AI integration without touching core app code.
+*   Uses Gemini for reasoning/explanations and MCP/ADK-style agent patterns for safe, modular orchestration.
+*   Has measurable outcomes (reduction of fraudulent transactions accepted in demo flow) and clear production-ready guardrails (human approval for destructive ops, rollback paths).
+
+(Starter apps and hackathon requirements: used Bank of Anthos / Online Boutique as allowed starter apps).
+
+## Architecture
+
+**Namespaces**: bank (starter app), agents, infra.
+
+**Components**:
+
+*   **Starter app — Bank of Anthos** running unchanged in bank namespace.
+*   **Event Router (Infra)** — Lightweight adapter that listens to Bank events (webhooks / poller) and publishes to Pub/Sub (GCP) or Redis Streams.
+*   **Perception Agent (Deployment)**: normalizes transaction events, extracts features, fetches contextual data via MCP (account history, device, location), computes embeddings for similarity lookups (optional).
+*   **Decision Agent (Deployment)**: calls Gemini to produce risk score + recommended action (allow/hold/flag), plus an explanation text. Uses a structured output format (JSON). Uses fallback rule engine if Gemini unavailable. ADK-style orchestration recommended.
+*   **Executor Agent (Deployment)**: calls Bank of Anthos APIs (via MCP) to apply holds, create investigator tickets in a cases service, and send alerts to operators.
+*   **Orchestrator / A2A Broker (Deployment)**: routes messages between agents via A2A messages and Pub/Sub; handles retries/timeouts and human approvals.
+*   **MCP Server (Deployment)**: single MCP instance in agents namespace to store context windows and standardize tool access. (Use existing MCP server implementation or minimal container that proxies context + tool calls).
+*   **kubectl-ai (demo)**: a demo pod/user flow where an operator types human intent (natural language) and kubectl-ai suggests a safe Kubernetes operation (scale a worker, restart a failing pod). Use this to demonstrate safe ops with human confirmation.
+*   **Observability**: Cloud Monitoring / Prometheus / Grafana and tracing (OpenTelemetry) to show transaction flows, agent timings, and decision distributions.
+*   **Web UI Dashboard (optional)**: simple React app that lists flagged transactions, agent explanations, case statuses, and an operator approve/reject button.
