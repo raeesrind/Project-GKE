@@ -1,11 +1,13 @@
 import type { Transaction } from '@/lib/types';
-import { subDays, subHours } from 'date-fns';
+
+// Use fixed dates to avoid hydration issues
+const now = new Date('2024-08-26T17:29:42.085Z');
 
 export const transactions: Transaction[] = [
   {
     id: 'txn_1',
     amount: 2500.0,
-    timestamp: subHours(new Date(), 2).toISOString(),
+    timestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
     sender: { id: 'user_a', name: 'Alice', accountNumber: '...Ending in 1234' },
     recipient: { id: 'user_b', name: 'Bob', accountNumber: '...Ending in 5678' },
     type: 'DEBIT',
@@ -17,7 +19,7 @@ export const transactions: Transaction[] = [
   {
     id: 'txn_2',
     amount: 150.75,
-    timestamp: subHours(new Date(), 5).toISOString(),
+    timestamp: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
     sender: { id: 'user_c', name: 'Charlie', accountNumber: '...Ending in 2345' },
     recipient: { id: 'user_d', name: 'Diana', accountNumber: '...Ending in 6789' },
     type: 'DEBIT',
@@ -29,7 +31,7 @@ export const transactions: Transaction[] = [
   {
     id: 'txn_3',
     amount: 8000.0,
-    timestamp: subHours(new Date(), 8).toISOString(),
+    timestamp: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
     sender: { id: 'user_e', name: 'Eve', accountNumber: '...Ending in 3456' },
     recipient: { id: 'user_f', name: 'Frank', accountNumber: '...Ending in 7890' },
     type: 'DEBIT',
@@ -41,7 +43,7 @@ export const transactions: Transaction[] = [
   {
     id: 'txn_4',
     amount: 200.0,
-    timestamp: subDays(new Date(), 1).toISOString(),
+    timestamp: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString(),
     sender: { id: 'user_g', name: 'Grace', accountNumber: '...Ending in 4567' },
     recipient: { id: 'user_h', name: 'Heidi', accountNumber: '...Ending in 8901' },
     type: 'CREDIT',
@@ -53,7 +55,7 @@ export const transactions: Transaction[] = [
   {
     id: 'txn_5',
     amount: 50.0,
-    timestamp: subDays(new Date(), 2).toISOString(),
+    timestamp: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     sender: { id: 'user_i', name: 'Ivan', accountNumber: '...Ending in 5678' },
     recipient: { id: 'user_j', name: 'Judy', accountNumber: '...Ending in 9012' },
     type: 'DEBIT',
@@ -65,7 +67,7 @@ export const transactions: Transaction[] = [
   {
     id: 'txn_6',
     amount: 12000.50,
-    timestamp: subDays(new Date(), 3).toISOString(),
+    timestamp: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
     sender: { id: 'user_k', name: 'Kevin', accountNumber: '...Ending in 6789' },
     recipient: { id: 'user_l', name: 'Liam', accountNumber: '...Ending in 0123' },
     type: 'DEBIT',
@@ -77,7 +79,7 @@ export const transactions: Transaction[] = [
   {
     id: 'txn_7',
     amount: 300.0,
-    timestamp: subDays(new Date(), 4).toISOString(),
+    timestamp: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000).toISOString(),
     sender: { id: 'user_m', name: 'Mallory', accountNumber: '...Ending in 7890' },
     recipient: { id: 'user_n', name: 'Nia', accountNumber: '...Ending in 1234' },
     type: 'DEBIT',

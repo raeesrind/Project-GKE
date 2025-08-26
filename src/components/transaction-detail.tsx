@@ -46,7 +46,13 @@ export function TransactionDetail({
 }: TransactionDetailProps) {
   const [isScoring, setIsScoring] = React.useState(false);
   const [isExplaining, setIsExplaining] = React.useState(false);
+  const [isClient, setIsClient] = React.useState(false);
   const { toast } = useToast();
+
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
+
 
   React.useEffect(() => {
     const getFraudScore = async () => {
@@ -76,7 +82,7 @@ export function TransactionDetail({
     };
 
     getFraudScore();
-  }, [transaction.id, transaction.isScored]);
+  }, [transaction.id, transaction.isScored, toast, updateTransaction]);
 
   React.useEffect(() => {
     const getExplanation = async () => {
@@ -110,7 +116,7 @@ export function TransactionDetail({
       }
     };
     getExplanation();
-  }, [transaction.id, transaction.isScored, transaction.fraudScore, transaction.explanation]);
+  }, [transaction.id, transaction.isScored, transaction.fraudScore, transaction.explanation, transaction.amount, transaction.sender.name, transaction.recipient.name, transaction.location, transaction.device, transaction.ipAddress, toast, updateTransaction]);
 
   const fraudScore = transaction.fraudScore ?? 0;
   const scorePercentage = Math.round(fraudScore * 100);
@@ -225,7 +231,7 @@ export function TransactionDetail({
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-2"><Clock/> Timestamp</span>
-              <span>{format(parseISO(transaction.timestamp), "MMM d, yyyy 'at' h:mm a")}</span>
+              <span>{isClient ? format(parseISO(transaction.timestamp), "MMM d, yyyy 'at' h:mm a") : '...'}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-2"><AlertCircle /> Status</span>

@@ -14,8 +14,6 @@ import {
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -24,7 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "@/components/icons";
 import { TransactionDetail } from "@/components/transaction-detail";
-import { DollarSign, Search, User } from "lucide-react";
+import { DollarSign, Search } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
 interface DashboardProps {
@@ -35,6 +33,11 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
   const [transactions, setTransactions] = React.useState(initialTransactions);
   const [selectedTransactionId, setSelectedTransactionId] = React.useState<string | null>(initialTransactions[0]?.id ?? null);
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const selectedTransaction = React.useMemo(() => 
     transactions.find(t => t.id === selectedTransactionId),
@@ -106,7 +109,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                         {transaction.recipient.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(parseISO(transaction.timestamp), { addSuffix: true })}
+                        {isClient ? formatDistanceToNow(parseISO(transaction.timestamp), { addSuffix: true }) : '...'}
                       </p>
                     </div>
                   </div>
