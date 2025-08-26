@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -11,6 +12,7 @@ import {
   Hand,
   Laptop,
   Smartphone,
+  Sparkles,
   Tablet,
   User,
   ShieldCheck,
@@ -44,8 +46,7 @@ export function TransactionDetail({
   transaction,
   updateTransaction,
 }: TransactionDetailProps) {
-  const [isScoring, setIsScoring] = React.useState(false);
-  const [isExplaining, setIsExplaining] = React.useState(false);
+  const [isAnalyzing, setIsAnalyzing] = React.useState(false);
   const [isClient, setIsClient] = React.useState(false);
   const { toast } = useToast();
 
@@ -53,70 +54,45 @@ export function TransactionDetail({
     setIsClient(true);
   }, []);
 
+  const handleAnalyzeTransaction = async () => {
+    setIsAnalyzing(true);
+    try {
+      // Step 1: Score the transaction
+      const scoreResult = await scoreTransactionFraud({
+        transactionData: JSON.stringify(transaction),
+      });
 
-  React.useEffect(() => {
-    const getFraudScore = async () => {
-      if (transaction.isScored) return;
+      updateTransaction({
+        id: transaction.id,
+        fraudScore: scoreResult.fraudScore,
+        isScored: true,
+      });
 
-      setIsScoring(true);
-      try {
-        const result = await scoreTransactionFraud({
-          transactionData: JSON.stringify(transaction),
-        });
-        updateTransaction({
-          id: transaction.id,
-          fraudScore: result.fraudScore,
-          isScored: true,
-        });
-      } catch (error) {
-        console.error("Error scoring transaction:", error);
-        toast({
-          title: "Error",
-          description: "Could not score transaction.",
-          variant: "destructive",
-        });
-        updateTransaction({ id: transaction.id, isScored: true, fraudScore: 0 }); // Mark as scored to prevent retries
-      } finally {
-        setIsScoring(false);
-      }
-    };
-
-    getFraudScore();
-  }, [transaction.id, transaction.isScored, toast, updateTransaction]);
-
-  React.useEffect(() => {
-    const getExplanation = async () => {
-      if (
-        !transaction.isScored ||
-        transaction.explanation ||
-        typeof transaction.fraudScore !== "number" ||
-        transaction.fraudScore < 0.4
-      ) {
-        return;
-      }
-
-      setIsExplaining(true);
-      try {
+      // Step 2: Generate explanation if score is high
+      if (scoreResult.fraudScore > 0.4) {
         const transactionDetails = `Amount: $${transaction.amount}, From: ${transaction.sender.name}, To: ${transaction.recipient.name}, Location: ${transaction.location}, Device: ${transaction.device}, IP: ${transaction.ipAddress}`;
-        const result = await generateFraudExplanation({
+        const explanationResult = await generateFraudExplanation({
           transactionDetails,
-          fraudScore: transaction.fraudScore,
+          fraudScore: scoreResult.fraudScore,
           mlRulesTriggered: "High transaction amount from a new device/location.",
         });
-        updateTransaction({ id: transaction.id, explanation: result.explanation });
-      } catch (error) {
-        console.error("Error generating explanation:", error);
-        toast({
-          title: "Error",
-          description: "Could not generate fraud explanation.",
-          variant: "destructive",
-        });
-      } finally {
-        setIsExplaining(false);
+        updateTransaction({ id: transaction.id, explanation: explanationResult.explanation });
       }
-    };
-    getExplanation();
-  }, [transaction.id, transaction.isScored, transaction.fraudScore, transaction.explanation, transaction.amount, transaction.sender.name, transaction.recipient.name, transaction.location, transaction.device, transaction.ipAddress, toast, updateTransaction]);
+
+    } catch (error) {
+      console.error("Error analyzing transaction:", error);
+      toast({
+        title: "Analysis Error",
+        description: "Could not complete the fraud analysis. Please try again.",
+        variant: "destructive",
+      });
+      // Reset status if analysis fails
+      updateTransaction({ id: transaction.id, isScored: false, fraudScore: undefined, explanation: undefined });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
 
   const fraudScore = transaction.fraudScore ?? 0;
   const scorePercentage = Math.round(fraudScore * 100);
@@ -142,6 +118,8 @@ export function TransactionDetail({
         return <Laptop className="h-4 w-4 text-muted-foreground" />;
       case "Tablet":
         return <Tablet className="h-4 w-4 text-muted-foreground" />;
+      default:
+        return <Laptop className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -156,37 +134,43 @@ export function TransactionDetail({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {isScoring ? (
-              <div className="space-y-4">
-                <Skeleton className="h-8 w-1/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-16 w-full" />
-              </div>
+            {!transaction.isScored ? (
+                <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
+                    <p className="text-muted-foreground mb-4">This transaction has not been analyzed.</p>
+                    <Button onClick={handleAnalyzeTransaction} disabled={isAnalyzing}>
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      {isAnalyzing ? 'Analyzing...' : 'Analyze Transaction'}
+                    </Button>
+                </div>
             ) : (
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                    <ScoreIcon className={`h-6 w-6 ${scorePercentage > 40 ? 'text-accent' : 'text-green-500'}`}/>
-                    <h3 className="text-2xl font-bold">{scoreText}</h3>
-                    <Badge variant={scorePercentage > 75 ? "destructive" : scorePercentage > 40 ? "default" : "secondary"}>
-                        Score: {scorePercentage}
-                    </Badge>
+              isAnalyzing ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-8 w-1/4" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-16 w-full" />
                 </div>
-                <Progress value={scorePercentage} indicatorClassName={progressColor} />
-                 <div className="flex gap-2 pt-4">
-                    <Button><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
-                    <Button variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
-                    <Button variant="ghost">Dismiss Alert</Button>
+              ) : (
+                <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                        <ScoreIcon className={`h-6 w-6 ${scorePercentage > 40 ? 'text-accent' : 'text-green-500'}`}/>
+                        <h3 className="text-2xl font-bold">{scoreText}</h3>
+                        <Badge variant={scorePercentage > 75 ? "destructive" : scorePercentage > 40 ? "default" : "secondary"}>
+                            Score: {scorePercentage}
+                        </Badge>
+                    </div>
+                    <Progress value={scorePercentage} indicatorClassName={progressColor} />
+                    <div className="flex gap-2 pt-4">
+                        <Button><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
+                        <Button variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
+                        <Button variant="ghost">Dismiss Alert</Button>
+                    </div>
+                    {transaction.explanation && (
+                        <p className="text-sm text-muted-foreground bg-secondary p-4 rounded-lg border mt-4">
+                        {transaction.explanation}
+                        </p>
+                    )}
                 </div>
-                {isExplaining ? (
-                  <Skeleton className="h-24 w-full mt-4" />
-                ) : (
-                  transaction.explanation && (
-                    <p className="text-sm text-muted-foreground bg-secondary p-4 rounded-lg border mt-4">
-                      {transaction.explanation}
-                    </p>
-                  )
-                )}
-              </div>
+              )
             )}
           </CardContent>
         </Card>
