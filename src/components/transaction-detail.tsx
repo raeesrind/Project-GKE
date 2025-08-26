@@ -166,20 +166,20 @@ export function TransactionDetail({
                     </Badge>
                 </div>
                 <Progress value={scorePercentage} indicatorClassName={progressColor} />
-                {isExplaining ? (
-                  <Skeleton className="h-24 w-full" />
-                ) : (
-                  transaction.explanation && (
-                    <p className="text-sm text-muted-foreground bg-secondary p-4 rounded-lg border">
-                      {transaction.explanation}
-                    </p>
-                  )
-                )}
                  <div className="flex gap-2 pt-4">
                     <Button><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
                     <Button variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
                     <Button variant="ghost">Dismiss Alert</Button>
                 </div>
+                {isExplaining ? (
+                  <Skeleton className="h-24 w-full mt-4" />
+                ) : (
+                  transaction.explanation && (
+                    <p className="text-sm text-muted-foreground bg-secondary p-4 rounded-lg border mt-4">
+                      {transaction.explanation}
+                    </p>
+                  )
+                )}
               </div>
             )}
           </CardContent>
