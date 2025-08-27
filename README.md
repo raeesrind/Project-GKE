@@ -352,3 +352,31 @@ jobs:
 ```
 
 (You can swap in Cloud Build config if preferred.)
+
+## Observability & Monitoring (what to display in demo)
+
+*   **Dashboard tiles**: transactions processed per minute, average decision latency (ms), risk_score distribution hist (0–1), number of holds placed, operator approvals/denials.
+*   **Traces**: show a trace for a high-risk txn through Perception → Decision → Executor with durations.
+*   **Logs**: store audit logs with `prompt_id`, `model_version`, `decision`, `confidence`.
+
+## Human-in-the-loop & Safety
+
+*   Require operator approval for `decision == ESCALATE` or when `risk_score` > 0.9 AND `amount` > $X.
+*   Executor should default to non-destructive operations unless a signed operator token is present.
+*   Keep a time-limited hold (e.g., 60 minutes) and auto-release if not escalated.
+*   Maintain immutable audit logs with `prompt_id` + `model_version` for reproducibility.
+
+## Test plan & test data (quick)
+
+*   Unit tests for JSON schema validator (decision outputs).
+*   Integration test: mock Bank API + MCP server — push synthetic transactions:
+    *   Low-risk normal transaction → expect ALLOW
+    *   Stolen-card pattern (new device + high IP velocity + amount > threshold) → expect HOLD or ESCALATE
+*   Load test: replay 1k TPS to ensure autoscaling triggers and HPA works.
+
+## Security & secrets
+
+*   Store Gemini keys in Kubernetes Secrets and optionally in KMS (Cloud KMS) / Secret Manager.
+*   Use Workload Identity / service accounts for GKE rather than embedding service account keys.
+*   Least-privilege RBAC for agent service accounts.
+*   Rate-limit model calls (to avoid runaway cost).
