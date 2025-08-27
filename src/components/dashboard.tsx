@@ -179,7 +179,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                         {transaction.isFraud ? "Known Fraud" : `Score: ${Math.round(score * 100)}`}
                       </Badge>
                     ) : (
-                      isAnalyzing ? (
+                      isAnalyzing && !transaction.isFraud ? (
                         <Badge variant="outline" className="mt-1 text-xs">Analyzing...</Badge>
                       ) : (
                         transaction.isFraud && <Badge variant="destructive" className="mt-1 text-xs">Known Fraud</Badge>
