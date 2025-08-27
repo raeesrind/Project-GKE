@@ -9,8 +9,7 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   Demonstrates GKE + agentic AI integration without touching core app code.
 *   Uses Gemini for reasoning/explanations and MCP/ADK-style agent patterns for safe, modular orchestration.
 *   Has measurable outcomes (reduction of fraudulent transactions accepted in demo flow) and clear production-ready guardrails (human approval for destructive ops, rollback paths).
-
-(Starter apps and hackathon requirements: used Bank of Anthos / Online Boutique as allowed starter apps).
+*   (Starter apps and hackathon requirements: used Bank of Anthos / Online Boutique as allowed starter apps).
 
 ## User Flows (3 key flows)
 
