@@ -78,7 +78,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
           });
           
           // Add a delay to avoid hitting rate limits
-          await sleep(1000); 
+          await sleep(2000); 
 
         } catch (error) {
           console.error(`Error analyzing transaction ${transaction.id}:`, error);
