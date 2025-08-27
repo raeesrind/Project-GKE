@@ -72,7 +72,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
       console.error(`Error analyzing transaction ${transaction.id}:`, error);
       toast({
         title: "Analysis Error",
-        description: `Could not analyze transaction ${transaction.id}. Check the console for details.`,
+        description: `Could not analyze transaction ${transaction.id}. This might be due to API quota limits. Check the console for details.`,
         variant: "destructive",
       });
       // Reset score state on error
@@ -81,27 +81,6 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
       setAnalyzingId(null);
     }
   }, [updateTransaction, toast, analyzingId]);
-
-  // Effect to run analysis on unscored transactions on initial load
-  React.useEffect(() => {
-    const unscoredTransactions = transactions.filter(t => !t.isScored && !t.isFraud);
-    
-    // Auto-analyze up to 5 transactions to showcase the feature without hitting rate limits
-    const transactionsToAnalyze = unscoredTransactions.slice(0, 5);
-
-    const analyzeSequentially = async () => {
-      for (const t of transactionsToAnalyze) {
-        await handleAnalyzeTransaction(t);
-        // Add a delay to avoid hitting rate limits
-        await new Promise(resolve => setTimeout(resolve, 2000)); 
-      }
-    };
-
-    if (transactionsToAnalyze.length > 0) {
-      analyzeSequentially();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only once on mount
   
   React.useEffect(() => {
     setIsClient(true);
