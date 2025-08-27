@@ -30,3 +30,16 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   **kubectl-ai (demo)**: a demo pod/user flow where an operator types human intent (natural language) and kubectl-ai suggests a safe Kubernetes operation (scale a worker, restart a failing pod). Use this to demonstrate safe ops with human confirmation.
 *   **Observability**: Cloud Monitoring / Prometheus / Grafana and tracing (OpenTelemetry) to show transaction flows, agent timings, and decision distributions.
 *   **Web UI Dashboard (optional)**: simple React app that lists flagged transactions, agent explanations, case statuses, and an operator approve/reject button.
+
+## Tech Stack
+
+*   **GKE (cluster + namespaces)** — required by hackathon.
+*   **Google Gemini API** for reasoning and explainability.
+*   **Model Context Protocol (MCP) server** as context bridge.
+*   **Agent Development Kit (ADK) patterns** (agent structure, evaluation harness) — optional but recommended.
+*   **A2A messaging** (HTTP/gRPC + Pub/Sub or Redis) for agent-to-agent choreography.
+*   **kubectl-ai** for Kubernetes intent demo.
+*   **Docker, Cloud Build / GitHub Actions, Container Registry (GCR / Artifact Registry)**
+*   **Python 3.11 for agents** (fast to scaffold) — libraries: Flask / FastAPI, genai (or google genai client), requests, aiohttp, redis / google-cloud-pubsub.
+*   Optional small **SQL or Firestore** for audit logs.
+*   **OpenTelemetry** for traces.
