@@ -59,6 +59,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
         try {
           const transactionInput = { ...transaction };
           delete transactionInput.isScored;
+          delete transactionInput.isFraud;
           delete transactionInput.fraudScore;
           delete transactionInput.explanation;
 
@@ -130,7 +131,8 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
             {filteredTransactions.map((transaction) => {
               const score = transaction.fraudScore ?? 0;
               let badgeVariant: "default" | "secondary" | "destructive" | "outline" = "secondary";
-              if (score > 0.75) badgeVariant = "destructive";
+              if (transaction.isFraud) badgeVariant = "destructive";
+              else if (score > 0.75) badgeVariant = "destructive";
               else if (score > 0.4) badgeVariant = "default";
               
               return (
@@ -164,7 +166,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                     </p>
                     {transaction.isScored ? (
                       <Badge variant={badgeVariant} className="mt-1 text-xs">
-                        {Math.round(score * 100)}
+                        {transaction.isFraud ? "Fraud" : `Score: ${Math.round(score * 100)}`}
                       </Badge>
                     ) : (
                       isAnalyzing && <Badge variant="outline" className="mt-1 text-xs">Analyzing...</Badge>

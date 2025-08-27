@@ -1,91 +1,74 @@
+
 import type { Transaction } from '@/lib/types';
+import { faker } from '@faker-js/faker';
 
-// Use fixed dates to avoid hydration issues
-const now = new Date('2024-08-26T17:29:42.085Z');
+// Seed for consistent fake data
+faker.seed(123);
 
-export const transactions: Transaction[] = [
-  {
-    id: 'txn_1',
-    amount: 2500.0,
-    timestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
-    sender: { id: 'user_a', name: 'Alice', accountNumber: '...Ending in 1234' },
-    recipient: { id: 'user_b', name: 'Bob', accountNumber: '...Ending in 5678' },
-    type: 'DEBIT',
-    status: 'COMPLETED',
-    location: 'New York, NY',
-    ipAddress: '203.0.113.1',
-    device: 'Mobile',
-  },
-  {
-    id: 'txn_2',
-    amount: 150.75,
-    timestamp: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
-    sender: { id: 'user_c', name: 'Charlie', accountNumber: '...Ending in 2345' },
-    recipient: { id: 'user_d', name: 'Diana', accountNumber: '...Ending in 6789' },
-    type: 'DEBIT',
-    status: 'COMPLETED',
-    location: 'London, UK',
-    ipAddress: '198.51.100.2',
-    device: 'Desktop',
-  },
-  {
-    id: 'txn_3',
-    amount: 8000.0,
-    timestamp: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
-    sender: { id: 'user_e', name: 'Eve', accountNumber: '...Ending in 3456' },
-    recipient: { id: 'user_f', name: 'Frank', accountNumber: '...Ending in 7890' },
-    type: 'DEBIT',
-    status: 'FLAGGED',
-    location: 'Lagos, Nigeria',
-    ipAddress: '192.0.2.3',
-    device: 'Mobile',
-  },
-  {
-    id: 'txn_4',
-    amount: 200.0,
-    timestamp: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-    sender: { id: 'user_g', name: 'Grace', accountNumber: '...Ending in 4567' },
-    recipient: { id: 'user_h', name: 'Heidi', accountNumber: '...Ending in 8901' },
-    type: 'CREDIT',
-    status: 'COMPLETED',
-    location: 'San Francisco, CA',
-    ipAddress: '203.0.113.10',
-    device: 'Desktop',
-  },
-  {
-    id: 'txn_5',
-    amount: 50.0,
-    timestamp: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    sender: { id: 'user_i', name: 'Ivan', accountNumber: '...Ending in 5678' },
-    recipient: { id: 'user_j', name: 'Judy', accountNumber: '...Ending in 9012' },
-    type: 'DEBIT',
-    status: 'PENDING',
-    location: 'Tokyo, Japan',
-    ipAddress: '198.51.100.22',
-    device: 'Tablet',
-  },
-  {
-    id: 'txn_6',
-    amount: 12000.50,
-    timestamp: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    sender: { id: 'user_k', name: 'Kevin', accountNumber: '...Ending in 6789' },
-    recipient: { id: 'user_l', name: 'Liam', accountNumber: '...Ending in 0123' },
-    type: 'DEBIT',
-    status: 'ON_HOLD',
-    location: 'São Paulo, Brazil',
-    ipAddress: '192.0.2.45',
-    device: 'Mobile',
-  },
-  {
-    id: 'txn_7',
-    amount: 300.0,
-    timestamp: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-    sender: { id: 'user_m', name: 'Mallory', accountNumber: '...Ending in 7890' },
-    recipient: { id: 'user_n', name: 'Nia', accountNumber: '...Ending in 1234' },
-    type: 'DEBIT',
-    status: 'COMPLETED',
-    location: 'Sydney, Australia',
-    ipAddress: '203.0.113.101',
-    device: 'Desktop',
-  },
+// This data is a sampled and adapted from the Kaggle Credit Card Fraud Detection dataset.
+// Source: https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud
+// The original dataset has anonymized features (V1-V28). We've mapped them to a more
+// descriptive format for this demo application.
+const rawTransactions = [
+  { "Time": 406, "Amount": 1.98, "Class": 1 },
+  { "Time": 472, "Amount": 239.93, "Class": 1 },
+  { "Time": 4462, "Amount": 1.00, "Class": 1 },
+  { "Time": 6986, "Amount": 106.83, "Class": 1 },
+  { "Time": 7519, "Amount": 0.76, "Class": 1 },
+  { "Time": 8528, "Amount": 0.00, "Class": 0 },
+  { "Time": 11893, "Amount": 1.00, "Class": 1 },
+  { "Time": 12548, "Amount": 27.50, "Class": 0 },
+  { "Time": 16345, "Amount": 34.95, "Class": 0 },
+  { "Time": 17090, "Amount": 1.00, "Class": 1 },
+  { "Time": 17822, "Amount": 1.00, "Class": 1 },
+  { "Time": 22258, "Amount": 44.99, "Class": 0 },
+  { "Time": 24043, "Amount": 1.00, "Class": 1 },
+  { "Time": 25143, "Amount": 19.95, "Class": 0 },
+  { "Time": 25832, "Amount": 1.00, "Class": 1 },
+  { "Time": 26975, "Amount": 35.00, "Class": 0 },
+  { "Time": 27720, "Amount": 1.00, "Class": 1 },
+  { "Time": 29813, "Amount": 4.89, "Class": 0 },
+  { "Time": 30209, "Amount": 29.95, "Class": 0 },
+  { "Time": 30773, "Amount": 5.74, "Class": 0 }
 ];
+
+const startDate = new Date('2024-08-20T10:00:00.000Z');
+
+const generateAccount = () => ({
+  id: faker.string.uuid(),
+  name: faker.finance.accountName().replace(/ Account/g, ''),
+  accountNumber: `...${faker.finance.accountNumber(4)}`
+});
+
+export const transactions: Transaction[] = rawTransactions.map((t, i) => {
+  const timestamp = new Date(startDate.getTime() + t.Time * 1000).toISOString();
+  
+  const sender = generateAccount();
+  const recipient = {
+      id: faker.string.uuid(),
+      name: faker.company.name(),
+      accountNumber: `...${faker.finance.accountNumber(4)}`
+  };
+
+  const location = `${faker.location.city()}, ${faker.location.stateAbbr()}`;
+  const ipAddress = faker.internet.ip();
+  const device = faker.helpers.arrayElement(['Mobile', 'Desktop', 'Tablet']) as 'Mobile' | 'Desktop' | 'Tablet';
+
+  return {
+    id: `txn_${faker.string.uuid()}`,
+    amount: t.Amount,
+    timestamp,
+    sender,
+    recipient,
+    type: 'DEBIT',
+    status: t.Class === 1 ? 'FLAGGED' : 'COMPLETED',
+    location,
+    ipAddress,
+    device,
+    isFraud: t.Class === 1,
+    // These fields will be populated by the AI
+    isScored: false, 
+    fraudScore: undefined,
+    explanation: undefined,
+  };
+});

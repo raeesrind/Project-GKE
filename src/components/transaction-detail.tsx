@@ -33,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Transaction } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO } from 'date-fns';
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 
 interface TransactionDetailProps {
   transaction: Transaction;
@@ -59,6 +60,7 @@ export function TransactionDetail({
       const transactionInput = { ...transaction };
       // Remove fields that the model doesn't need and shouldn't see
       delete transactionInput.isScored;
+      delete transactionInput.isFraud;
       delete transactionInput.fraudScore;
       delete transactionInput.explanation;
 
@@ -142,6 +144,15 @@ export function TransactionDetail({
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2 space-y-6">
+        {transaction.isFraud && (
+          <Alert variant="destructive">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertTitle>Confirmed Fraudulent Transaction</AlertTitle>
+            <AlertDescription>
+              This transaction is part of the ground truth dataset and is known to be fraudulent.
+            </AlertDescription>
+          </Alert>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>Fraud Analysis</CardTitle>

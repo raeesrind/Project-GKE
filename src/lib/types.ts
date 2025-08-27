@@ -1,3 +1,4 @@
+
 export interface Transaction {
   id: string;
   amount: number;
@@ -17,7 +18,8 @@ export interface Transaction {
   location: string;
   ipAddress: string;
   device: 'Mobile' | 'Desktop' | 'Tablet';
-  fraudScore?: number;
+  isFraud?: boolean; // From the dataset (ground truth)
+  fraudScore?: number; // From the AI model
   explanation?: string;
   isScored?: boolean;
 }
