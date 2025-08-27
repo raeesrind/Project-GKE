@@ -37,6 +37,44 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   **Observability**: Cloud Monitoring / Prometheus / Grafana and tracing (OpenTelemetry) to show transaction flows, agent timings, and decision distributions.
 *   **Web UI Dashboard (optional)**: simple React app that lists flagged transactions, agent explanations, case statuses, and an operator approve/reject button.
 
+### Agent Responsibilities
+
+#### Perception Agent (Python FastAPI)
+
+*   **Responsibilities**:
+    *   Subscribe to events (Pub/Sub or Redis).
+    *   Validate + enrich events (lookup account profile via Bank API using MCP).
+    *   Compute derived features and push context into MCP under `ctx_txn_<id>`.
+    *   Publish `PERCEPTION_COMPLETE` message to A2A broker.
+*   **Inputs**: raw txn events
+*   **Outputs**: MCP context write + A2A `PERCEPTION_COMPLETE`
+
+#### Decision Agent (Python, uses Gemini)
+
+*   **Responsibilities**:
+    *   Read MCP context for new events.
+    *   Construct a system prompt + structured prompt for Gemini to return JSON with `risk_score`, `decision`, and `explanation`.
+    *   If Gemini unavailable or low-confidence, run a rule-engine fallback (simple thresholding).
+    *   Publish `DECISION_READY` A2A message.
+*   **Important**: Use Gemini to generate explainable textual rationales plus structured JSON. Keep output schema strict; validate with a JSON schema.
+*   **Suggested Gemini system prompt (short)**:
+    > You are FraudGuard Decision Agent. Given transaction context JSON, produce a structured JSON with fields: risk_score (0.0-1.0), decision (ALLOW/HOLD/ESCALATE/REJECT), explanation (one-sentence), action (structured). Be concise and provide a human-readable explanation that references at most 3 features.
+
+#### Executor Agent
+
+*   **Responsibilities**:
+    *   Receive `DECISION_READY`, validate, then call Bank API endpoints (via MCP) to place hold / create case / write audit log.
+    *   Persist an action result (success/fail) in the audit DB.
+    *   Notify operator channel (Slack / email / dashboard).
+
+#### Orchestrator / A2A Broker
+
+*   **Responsibilities**:
+    *   Accept and route A2A messages.
+    *   Enforce retries, TTLs, timeouts, and dead-letter handling.
+    *   Handle human approval gates (ex: if `risk_score` > 0.9 but `amount` > 5000 require operator approval).
+    *   Provide an API for operator to approve/reject.
+
 ## Tech Stack
 
 *   **GKE (cluster + namespaces)** — required by hackathon.
