@@ -23,24 +23,22 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "@/components/icons";
 import { TransactionDetail } from "@/components/transaction-detail";
-import { DollarSign, Search } from "lucide-react";
+import { DollarSign, Search, Sparkles } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { scoreTransactionFraud } from "@/ai/flows/score-transaction-fraud";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "./ui/button";
+import { scoreTransactionFraud } from "@/ai/flows/score-transaction-fraud";
 
 interface DashboardProps {
   transactions: Transaction[];
 }
-
-// Helper function to introduce a delay
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export function Dashboard({ transactions: initialTransactions }: DashboardProps) {
   const [transactions, setTransactions] = React.useState(initialTransactions);
   const [selectedTransactionId, setSelectedTransactionId] = React.useState<string | null>(initialTransactions[0]?.id ?? null);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [isClient, setIsClient] = React.useState(false);
-  const [isAnalyzing, setIsAnalyzing] = React.useState(false);
+  const [analyzingId, setAnalyzingId] = React.useState<string | null>(null);
   const { toast } = useToast();
 
   const updateTransaction = React.useCallback((updatedTransaction: Partial<Transaction> & { id: string }) => {
@@ -49,52 +47,41 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
     );
   }, []);
 
+  const handleAnalyzeTransaction = React.useCallback(async (transaction: Transaction) => {
+    setAnalyzingId(transaction.id);
+    try {
+      const transactionInput = { ...transaction };
+      delete transactionInput.isScored;
+      delete transactionInput.isFraud;
+      delete transactionInput.fraudScore;
+      delete transactionInput.explanation;
+
+      const scoreResult = await scoreTransactionFraud({
+        transactionData: JSON.stringify(transactionInput),
+      });
+
+      updateTransaction({
+        id: transaction.id,
+        fraudScore: scoreResult.risk_score,
+        explanation: scoreResult.explanation,
+        isScored: true,
+      });
+
+    } catch (error) {
+      console.error(`Error analyzing transaction ${transaction.id}:`, error);
+      toast({
+        title: "Analysis Error",
+        description: `Could not analyze transaction ${transaction.id}. Check the console for details.`,
+        variant: "destructive",
+      });
+      updateTransaction({ id: transaction.id, isScored: false, fraudScore: undefined, explanation: undefined });
+    } finally {
+      setAnalyzingId(null);
+    }
+  }, [updateTransaction, toast]);
+  
   React.useEffect(() => {
     setIsClient(true);
-    
-    const analyzeUnscoredTransactions = async () => {
-      const unscored = transactions.filter(t => !t.isScored);
-      if (unscored.length === 0) return;
-
-      setIsAnalyzing(true);
-      
-      for (const transaction of unscored) {
-        try {
-          const transactionInput = { ...transaction };
-          delete transactionInput.isScored;
-          delete transactionInput.isFraud;
-          delete transactionInput.fraudScore;
-          delete transactionInput.explanation;
-
-          const scoreResult = await scoreTransactionFraud({
-            transactionData: JSON.stringify(transactionInput),
-          });
-          
-          updateTransaction({
-            id: transaction.id,
-            fraudScore: scoreResult.risk_score,
-            explanation: scoreResult.explanation,
-            isScored: true,
-          });
-          
-          // Add a delay to avoid hitting rate limits
-          await sleep(2000); 
-
-        } catch (error) {
-          console.error(`Error analyzing transaction ${transaction.id}:`, error);
-          toast({
-            title: "Analysis Error",
-            description: `Could not analyze transaction ${transaction.id}. Check the console for details.`,
-            variant: "destructive",
-          });
-        }
-      }
-      setIsAnalyzing(false);
-    };
-
-    analyzeUnscoredTransactions();
-  // The dependencies are correct, we only want this to run once on mount.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedTransaction = React.useMemo(() => 
@@ -179,10 +166,22 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                         {transaction.isFraud ? "Known Fraud" : `Score: ${Math.round(score * 100)}`}
                       </Badge>
                     ) : (
-                      isAnalyzing && !transaction.isFraud ? (
-                        <Badge variant="outline" className="mt-1 text-xs">Analyzing...</Badge>
+                      transaction.isFraud ? (
+                        <Badge variant="destructive" className="mt-1 text-xs">Known Fraud</Badge>
                       ) : (
-                        transaction.isFraud && <Badge variant="destructive" className="mt-1 text-xs">Known Fraud</Badge>
+                        <Button 
+                          size="sm"
+                          variant="outline"
+                          className="mt-1 text-xs h-auto px-2 py-1"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAnalyzeTransaction(transaction);
+                          }}
+                          disabled={analyzingId === transaction.id}
+                        >
+                          <Sparkles className="mr-1 h-3 w-3" />
+                          {analyzingId === transaction.id ? 'Analyzing...' : 'Analyze'}
+                        </Button>
                       )
                     )}
                   </div>
@@ -214,6 +213,8 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                 key={selectedTransaction.id}
                 transaction={selectedTransaction} 
                 updateTransaction={updateTransaction}
+                isAnalyzing={analyzingId === selectedTransaction.id}
+                analyzeTransaction={() => handleAnalyzeTransaction(selectedTransaction)}
               />
             ) : (
               <Card className="h-full flex items-center justify-center">

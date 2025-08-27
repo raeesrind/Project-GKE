@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   ShieldAlert,
 } from "lucide-react";
-import { scoreTransactionFraud } from "@/ai/flows/score-transaction-fraud";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,54 +39,22 @@ interface TransactionDetailProps {
   updateTransaction: (
     updatedTransaction: Partial<Transaction> & { id: string }
   ) => void;
+  isAnalyzing: boolean;
+  analyzeTransaction: () => void;
 }
 
 export function TransactionDetail({
   transaction,
   updateTransaction,
+  isAnalyzing,
+  analyzeTransaction,
 }: TransactionDetailProps) {
-  const [isAnalyzing, setIsAnalyzing] = React.useState(false);
   const [isClient, setIsClient] = React.useState(false);
   const { toast } = useToast();
 
   React.useEffect(() => {
     setIsClient(true);
   }, []);
-
-  const handleAnalyzeTransaction = async () => {
-    setIsAnalyzing(true);
-    try {
-      const transactionInput = { ...transaction };
-      // Remove fields that the model doesn't need and shouldn't see
-      delete transactionInput.isScored;
-      delete transactionInput.isFraud;
-      delete transactionInput.fraudScore;
-      delete transactionInput.explanation;
-
-      const scoreResult = await scoreTransactionFraud({
-        transactionData: JSON.stringify(transactionInput),
-      });
-
-      updateTransaction({
-        id: transaction.id,
-        fraudScore: scoreResult.risk_score,
-        explanation: scoreResult.explanation,
-        isScored: true,
-      });
-
-    } catch (error) {
-      console.error("Error analyzing transaction:", error);
-      toast({
-        title: "Analysis Error",
-        description: "Could not complete the fraud analysis. Please try again.",
-        variant: "destructive",
-      });
-      updateTransaction({ id: transaction.id, isScored: false, fraudScore: undefined, explanation: undefined });
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
 
   const fraudScore = transaction.fraudScore ?? 0;
   const scorePercentage = Math.round(fraudScore * 100);
@@ -164,7 +131,7 @@ export function TransactionDetail({
             {!transaction.isScored ? (
                 <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
                     <p className="text-muted-foreground mb-4">This transaction has not been analyzed.</p>
-                    <Button onClick={handleAnalyzeTransaction} disabled={isAnalyzing}>
+                    <Button onClick={analyzeTransaction} disabled={isAnalyzing}>
                       <Sparkles className="mr-2 h-4 w-4" />
                       {isAnalyzing ? 'Analyzing...' : 'Analyze Transaction'}
                     </Button>
