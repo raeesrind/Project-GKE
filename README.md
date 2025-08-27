@@ -58,7 +58,12 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
     *   Publish `DECISION_READY` A2A message.
 *   **Important**: Use Gemini to generate explainable textual rationales plus structured JSON. Keep output schema strict; validate with a JSON schema.
 *   **Suggested Gemini system prompt (short)**:
-    > You are FraudGuard Decision Agent. Given transaction context JSON, produce a structured JSON with fields: risk_score (0.0-1.0), decision (ALLOW/HOLD/ESCALATE/REJECT), explanation (one-sentence), action (structured). Be concise and provide a human-readable explanation that references at most 3 features.
+    > You are FraudGuard Decision Agent. Your job is to analyze a JSON transaction context and return a VALID JSON object (no markdown, no extra text) with fields: transaction_id, risk_score (float 0..1), decision (ALLOW/HOLD/ESCALATE/REJECT), explanation (single sentence), confidence (0..1), action (object). Keep explanation short and mention the top 1-3 reasons. If uncertain, set decision to ESCALATE and confidence < 0.6.
+*   **User content (the context)**
+    > User: Here is the MCP context for transaction: <paste MCP context JSON>
+    > Return result JSON only. Validate numeric ranges: risk_score in 0..1; confidence in 0..1.
+*   (Use the genai client or HTTP API to call Gemini with these messages. Save prompt_id from response for audit.)
+*   Cite Gemini docs for API usage.
 
 #### Executor Agent
 
@@ -103,7 +108,7 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
   "merchant": "merchant_45",
   "geo": {"country": "PK", "city": "Karachi", "ip": "1.2.3.4"},
   "device": {"fingerprint": "dfp_xyz", "user_agent": "..."},
-  "metadata": {...}
+  "metadata": {}
 }
 ```
 
