@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -24,6 +25,8 @@ import { AppLogo } from "@/components/icons";
 import { TransactionDetail } from "@/components/transaction-detail";
 import { DollarSign, Search } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { scoreTransactionFraud } from "@/ai/flows/score-transaction-fraud";
+import { useToast } from "@/hooks/use-toast";
 
 interface DashboardProps {
   transactions: Transaction[];
@@ -34,21 +37,63 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
   const [selectedTransactionId, setSelectedTransactionId] = React.useState<string | null>(initialTransactions[0]?.id ?? null);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [isClient, setIsClient] = React.useState(false);
+  const [isAnalyzing, setIsAnalyzing] = React.useState(false);
+  const { toast } = useToast();
+
+  const updateTransaction = React.useCallback((updatedTransaction: Partial<Transaction> & { id: string }) => {
+    setTransactions(prev => 
+      prev.map(t => t.id === updatedTransaction.id ? { ...t, ...updatedTransaction } : t)
+    );
+  }, []);
 
   React.useEffect(() => {
     setIsClient(true);
+    
+    const analyzeUnscoredTransactions = async () => {
+      const unscored = transactions.filter(t => !t.isScored);
+      if (unscored.length === 0) return;
+
+      setIsAnalyzing(true);
+      
+      for (const transaction of unscored) {
+        try {
+          const transactionInput = { ...transaction };
+          delete transactionInput.isScored;
+          delete transactionInput.fraudScore;
+          delete transactionInput.explanation;
+
+          const scoreResult = await scoreTransactionFraud({
+            transactionData: JSON.stringify(transactionInput),
+          });
+          
+          updateTransaction({
+            id: transaction.id,
+            fraudScore: scoreResult.risk_score,
+            explanation: scoreResult.explanation,
+            isScored: true,
+          });
+
+        } catch (error) {
+          console.error(`Error analyzing transaction ${transaction.id}:`, error);
+          toast({
+            title: "Analysis Error",
+            description: `Could not analyze transaction ${transaction.id}.`,
+            variant: "destructive",
+          });
+        }
+      }
+      setIsAnalyzing(false);
+    };
+
+    analyzeUnscoredTransactions();
+  // The dependencies are correct, we only want this to run once on mount.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedTransaction = React.useMemo(() => 
     transactions.find(t => t.id === selectedTransactionId),
     [transactions, selectedTransactionId]
   );
-  
-  const updateTransaction = (updatedTransaction: Partial<Transaction> & { id: string }) => {
-    setTransactions(prev => 
-      prev.map(t => t.id === updatedTransaction.id ? { ...t, ...updatedTransaction } : t)
-    );
-  };
   
   const filteredTransactions = React.useMemo(() => {
     if (!searchQuery) return transactions;
@@ -117,10 +162,12 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                     <p className="font-bold text-sm">
                       ${transaction.amount.toFixed(2)}
                     </p>
-                    {transaction.isScored && (
+                    {transaction.isScored ? (
                       <Badge variant={badgeVariant} className="mt-1 text-xs">
                         {Math.round(score * 100)}
                       </Badge>
+                    ) : (
+                      isAnalyzing && <Badge variant="outline" className="mt-1 text-xs">Analyzing...</Badge>
                     )}
                   </div>
                 </div>

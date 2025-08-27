@@ -62,7 +62,6 @@ export function TransactionDetail({
       delete transactionInput.fraudScore;
       delete transactionInput.explanation;
 
-      // Step 1: Score the transaction
       const scoreResult = await scoreTransactionFraud({
         transactionData: JSON.stringify(transactionInput),
       });
@@ -81,7 +80,6 @@ export function TransactionDetail({
         description: "Could not complete the fraud analysis. Please try again.",
         variant: "destructive",
       });
-      // Reset status if analysis fails
       updateTransaction({ id: transaction.id, isScored: false, fraudScore: undefined, explanation: undefined });
     } finally {
       setIsAnalyzing(false);
