@@ -51,7 +51,7 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 
 *   **Responsibilities**:
     *   Read MCP context for new events.
-    *   Construct a system prompt + structured prompt for Gemini to return JSON with `risk_score`, `decision`, and `explanation`.
+    *   Construct a system prompt + structured prompt for Gemini to return JSON with risk_score, decision, and explanation.
     *   If Gemini unavailable or low-confidence, run a rule-engine fallback (simple thresholding).
     *   Publish `DECISION_READY` A2A message.
 *   **Important**: Use Gemini to generate explainable textual rationales plus structured JSON. Keep output schema strict; validate with a JSON schema.
@@ -296,3 +296,59 @@ spec:
     - port: 8080
       targetPort: 8080
 ```
+
+### HorizontalPodAutoscaler (example)
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: decision-hpa
+  namespace: agents
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: decision-agent
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 60
+```
+
+### ServiceAccount & RBAC notes
+
+Create `fraud-agents-sa` with minimal permissions: only call Bank APIs via ClusterIP Service + access secrets. Disallow broad `cluster-admin`. If you must trigger K8s operations, give a separate `operator-sa` with tightly-scoped RBAC for a specific namespace and only `patch`/`scale` verbs.
+
+### CI/CD (GitHub Actions) — skeleton
+
+`.github/workflows/ci-cd.yml`:
+
+```yaml
+name: Build and Deploy to GKE
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v1
+        with:
+          project_id: ${{ secrets.GCP_PROJECT }}
+          service_account_key: ${{ secrets.GCP_SA_KEY }}
+      - name: Build images
+        run: |
+          gcloud builds submit --tag gcr.io/$GCP_PROJECT/decision-agent:latest ./agents/decision
+      - name: Deploy to GKE
+        run: |
+          kubectl apply -f k8s/agents/namespace.yaml
+          kubectl apply -f k8s/agents/decision-deployment.yaml
+```
+
+(You can swap in Cloud Build config if preferred.)
