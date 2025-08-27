@@ -5,7 +5,7 @@
  *
  * - scoreTransactionFraud - A function that takes transaction data as input and returns a fraud score and explanation.
  * - ScoreTransactionFraudInput - The input type for the scoreTransactionFraud function.
- * - ScoreTransactionFraudOutput - The return type for the scoreTransactionFraud function.
+ * - ScoreTransactionFraudOutput - The return type for the scoreTransactionfraud function.
  */
 
 import {ai} from '@/ai/genkit';
