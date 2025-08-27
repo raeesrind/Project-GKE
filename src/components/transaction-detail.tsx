@@ -100,7 +100,7 @@ export function TransactionDetail({
     scoreText = "High Risk";
     ScoreIcon = ShieldAlert;
   } else if (scorePercentage > 40) {
-    progressColor = "bg-accent";
+    progressColor = "bg-yellow-500";
     scoreText = "Medium Risk";
     ScoreIcon = ShieldAlert;
   }
@@ -179,7 +179,7 @@ export function TransactionDetail({
               ) : (
                 <div className="space-y-4">
                     <div className="flex items-center gap-2">
-                        <ScoreIcon className={`h-6 w-6 ${scorePercentage > 75 ? 'text-destructive' : scorePercentage > 40 ? 'text-accent' : 'text-green-500'}`}/>
+                        <ScoreIcon className={`h-6 w-6 ${scorePercentage > 75 ? 'text-destructive' : scorePercentage > 40 ? 'text-yellow-500' : 'text-green-500'}`}/>
                         <h3 className="text-2xl font-bold">{scoreText}</h3>
                         <Badge variant={scorePercentage > 75 ? "destructive" : scorePercentage > 40 ? "default" : "secondary"}>
                             Score: {scorePercentage}
