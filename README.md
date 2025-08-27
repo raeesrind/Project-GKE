@@ -49,3 +49,69 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   **Python 3.11 for agents** (fast to scaffold) — libraries: Flask / FastAPI, genai (or google genai client), requests, aiohttp, redis / google-cloud-pubsub.
 *   Optional small **SQL or Firestore** for audit logs.
 *   **OpenTelemetry** for traces.
+
+## Data models / A2A messages
+
+### Transaction event (published by Event Router)
+
+```json
+{
+  "id": "txn_123456789",
+  "timestamp": "2025-09-01T12:34:56Z",
+  "amount": 950.00,
+  "currency": "USD",
+  "from_account": "acct_abc",
+  "to_account": "acct_xyz",
+  "merchant": "merchant_45",
+  "geo": {"country": "PK", "city": "Karachi", "ip": "1.2.3.4"},
+  "device": {"fingerprint": "dfp_xyz", "user_agent": "..."},
+  "metadata": {...}
+}
+```
+
+### Perception → Decision context sent to MCP (MCP payload shape is implementation-specific; keep JSON)
+
+```json
+{
+  "context_id": "ctx_txn_123456789",
+  "transaction": { "...above txn..." },
+  "account_history": [
+    {"txn_id":"txn_old_1", "amount": 10.0, "time": "2025-08-30T10:00:00Z", "outcome": "allowed"},
+    "..."
+  ],
+  "derived_features": {
+    "avg_txn_7d": 120.5,
+    "txn_count_24h": 8,
+    "ip_velocity_score": 0.92
+  }
+}
+```
+
+### Decision Agent structured output (JSON)
+
+```json
+{
+  "transaction_id": "txn_123456789",
+  "risk_score": 0.92,
+  "decision": "HOLD",
+  "action": {"type": "place_hold", "hold_id": "hold_987"},
+  "explanation": "Large amount from new device plus high IP velocity. Behavior matches stolen-card pattern; recommended hold and manual review.",
+  "confidence": 0.86,
+  "suggested_tags": ["stolen_card", "new_device"],
+  "audit": {"model": "gemini-2.5-flash", "prompt_id": "p_20250901_001"}
+}
+```
+
+### A2A message envelope
+
+```json
+{
+  "a2a_version": "1.0",
+  "from_agent": "decision-agent-1",
+  "to_agent": "executor-agent-1",
+  "message_type": "ACTION_REQUEST",
+  "payload": { "...structured output..." },
+  "message_id": "msg_0001",
+  "timestamp": "2025-09-01T12:34:58Z"
+}
+```
