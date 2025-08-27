@@ -24,8 +24,8 @@ const ScoreTransactionFraudOutputSchema = z.object({
   explanation: z.string().describe('A single sentence explaining the top 1-3 reasons for the decision.'),
   confidence: z.number().describe("The model's confidence in its decision (0.0-1.0)."),
   action: z.object({
-    type: z.string(),
-    details: z.record(z.any()).optional(),
+    type: z.string().describe("The type of action to take, e.g. 'place_hold'."),
+    hold_id: z.string().optional().describe("The ID for the hold, if applicable."),
   }).describe("A structured object for the recommended action."),
 });
 
@@ -41,7 +41,8 @@ const prompt = ai.definePrompt({
   output: {schema: ScoreTransactionFraudOutputSchema},
   prompt: `You are FraudGuard Decision Agent. Your job is to analyze a JSON transaction context and return a VALID JSON object (no markdown, no extra text) with fields: transaction_id, risk_score (float 0..1), decision (ALLOW/HOLD/ESCALATE/REJECT), explanation (single sentence), confidence (0..1), action (object). Keep explanation short and mention the top 1-3 reasons. If uncertain, set decision to ESCALATE and confidence < 0.6.
 
-  Transaction Data: {{{transactionData}}}
+  User: Here is the MCP context for transaction: {{{transactionData}}}
+  Return result JSON only. Validate numeric ranges: risk_score in 0..1; confidence in 0..1.
   `,
 });
 
