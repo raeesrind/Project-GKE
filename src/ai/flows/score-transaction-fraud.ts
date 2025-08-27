@@ -10,6 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { wikipediaTool } from '../tools/wikipedia';
 
 const ScoreTransactionFraudInputSchema = z.object({
   transactionData: z.string().describe('The transaction data to be analyzed.'),
@@ -39,7 +40,10 @@ const prompt = ai.definePrompt({
   name: 'scoreTransactionFraudPrompt',
   input: {schema: ScoreTransactionFraudInputSchema},
   output: {schema: ScoreTransactionFraudOutputSchema},
+  tools: [wikipediaTool],
   prompt: `You are FraudGuard Decision Agent. Your job is to analyze a JSON transaction context and return a VALID JSON object (no markdown, no extra text) with fields: transaction_id, risk_score (float 0..1), decision (ALLOW/HOLD/ESCALATE/REJECT), explanation (single sentence), confidence (0..1), action (object). Keep explanation short and mention the top 1-3 reasons. If uncertain, set decision to ESCALATE and confidence < 0.6.
+
+  You have a tool to look up information on Wikipedia. Use it to get more context on merchants, locations, or any other entities involved in the transaction if you suspect it might be fraudulent. For example, you can check if a merchant is legitimate or if a location is associated with high fraud rates.
 
   User: Here is the MCP context for transaction: {{{transactionData}}}
   Return result JSON only. Validate numeric ranges: risk_score in 0..1; confidence in 0..1.
