@@ -32,6 +32,9 @@ interface DashboardProps {
   transactions: Transaction[];
 }
 
+// Helper function to introduce a delay
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 export function Dashboard({ transactions: initialTransactions }: DashboardProps) {
   const [transactions, setTransactions] = React.useState(initialTransactions);
   const [selectedTransactionId, setSelectedTransactionId] = React.useState<string | null>(initialTransactions[0]?.id ?? null);
@@ -73,12 +76,15 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
             explanation: scoreResult.explanation,
             isScored: true,
           });
+          
+          // Add a delay to avoid hitting rate limits
+          await sleep(1000); 
 
         } catch (error) {
           console.error(`Error analyzing transaction ${transaction.id}:`, error);
           toast({
             title: "Analysis Error",
-            description: `Could not analyze transaction ${transaction.id}.`,
+            description: `Could not analyze transaction ${transaction.id}. Check the console for details.`,
             variant: "destructive",
           });
         }
