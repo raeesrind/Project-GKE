@@ -1,6 +1,4 @@
-# FraudGuard
-
-FraudGuard is an external AI fraud mitigation brain for Bank of Anthos.
+# FraudGuard — External AI Fraud Mitigation Brain for Bank of Anthos
 
 ## One-line pitch
 
@@ -37,9 +35,9 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   **Observability**: Cloud Monitoring / Prometheus / Grafana and tracing (OpenTelemetry) to show transaction flows, agent timings, and decision distributions.
 *   **Web UI Dashboard (optional)**: simple React app that lists flagged transactions, agent explanations, case statuses, and an operator approve/reject button.
 
-### Agent Responsibilities
+## Agent Responsibilities
 
-#### Perception Agent (Python FastAPI)
+### Perception Agent (Python FastAPI)
 
 *   **Responsibilities**:
     *   Subscribe to events (Pub/Sub or Redis).
@@ -49,7 +47,7 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   **Inputs**: raw txn events
 *   **Outputs**: MCP context write + A2A `PERCEPTION_COMPLETE`
 
-#### Decision Agent (Python, uses Gemini)
+### Decision Agent (Python, uses Gemini)
 
 *   **Responsibilities**:
     *   Read MCP context for new events.
@@ -65,14 +63,14 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   (Use the genai client or HTTP API to call Gemini with these messages. Save prompt_id from response for audit.)
 *   Cite Gemini docs for API usage.
 
-#### Executor Agent
+### Executor Agent
 
 *   **Responsibilities**:
     *   Receive `DECISION_READY`, validate, then call Bank API endpoints (via MCP) to place hold / create case / write audit log.
     *   Persist an action result (success/fail) in the audit DB.
     *   Notify operator channel (Slack / email / dashboard).
 
-#### Orchestrator / A2A Broker
+### Orchestrator / A2A Broker
 
 *   **Responsibilities**:
     *   Accept and route A2A messages.
@@ -157,4 +155,144 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
   "message_id": "msg_0001",
   "timestamp": "2025-09-01T12:34:58Z"
 }
+```
+
+## Example code snippets (skeletons)
+
+### Decision agent (minimal, Python, sync example)
+
+```python
+# decision_agent.py (skeleton)
+import os, json, requests
+from genai import Client  # google genai client
+
+GEMINI_KEY = os.getenv("GEMINI_API_KEY")
+client = Client(api_key=GEMINI_KEY)
+
+def call_gemini(context_json):
+    system = {"role":"system","content":"You are FraudGuard Decision Agent ..."}
+    user = {"role":"user","content": json.dumps(context_json)}
+    response = client.models.generate_content(model="gemini-2.5-flash", contents=user["content"])
+    text = response.text  # depends on client API
+    # parse JSON
+    result = json.loads(text)
+    return result
+```
+
+(Expand to full Flask/FastAPI service with endpoints /health and /handle_ctx.)
+
+### Executor agent (example)
+
+```python
+# executor_agent.py (skeleton)
+import requests, os, json
+MCP_URL = os.getenv("MCP_ENDPOINT", "http://mcp.svc.cluster.local:8080")
+BANK_API_URL = os.getenv("BANK_API_URL", "http://bank-api.bank.svc.cluster.local")
+GEMINI_SECRET = os.getenv("GEMINI_API_KEY")
+def place_hold(txn_id, hold_duration_minutes=60):
+    # call Bank API via MCP or direct
+    resp = requests.post(f"{BANK_API_URL}/transactions/{txn_id}/hold", json={"duration":hold_duration_minutes})
+    return resp.json()
+```
+
+### Dockerfile (single-template for agents)
+
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+ENV PYTHONUNBUFFERED=1
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
+```
+
+### requirements.txt for agents:
+
+```
+fastapi
+uvicorn[standard]
+requests
+genai
+google-cloud-pubsub  # or redis
+pydantic
+opentelemetry-api
+opentelemetry-sdk
+```
+
+## Kubernetes manifests (copy/paste skeletons)
+
+### Namespace
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agents
+```
+
+### Gemini secret
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gemini-secret
+  namespace: agents
+type: Opaque
+stringData:
+  api_key: "GEMINI_API_KEY_PLACEHOLDER"
+```
+
+### Decision Agent Deployment + Service (example)
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: decision-agent
+  namespace: agents
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: decision-agent
+  template:
+    metadata:
+      labels:
+        app: decision-agent
+    spec:
+      serviceAccountName: fraud-agents-sa
+      containers:
+      - name: decision
+        image: gcr.io/YOUR_PROJECT/decision-agent:latest
+        env:
+        - name: GEMINI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: gemini-secret
+              key: api_key
+        - name: MCP_ENDPOINT
+          value: "http://mcp.agents.svc.cluster.local:8080"
+        ports:
+        - containerPort: 8080
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: decision-agent
+  namespace: agents
+spec:
+  selector:
+    app: decision-agent
+  ports:
+    - port: 8080
+      targetPort: 8080
 ```
