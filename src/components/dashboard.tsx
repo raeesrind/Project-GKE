@@ -210,13 +210,15 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
       </Sidebar>
       <SidebarInset>
         <div className="flex flex-col h-screen">
-          <header className="flex items-center justify-between p-4 border-b">
-            <div>
-              <h2 className="text-2xl font-bold">Transaction Details</h2>
-              <p className="text-muted-foreground">Analysis and actions for selected transaction.</p>
+          <header className="flex items-center justify-between p-4 border-b md:p-4">
+            <div className="flex items-center gap-4">
+              <SidebarTrigger className="md:hidden"/>
+              <div>
+                <h2 className="text-xl md:text-2xl font-bold">Transaction Details</h2>
+                <p className="text-sm md:text-base text-muted-foreground">Analysis and actions for selected transaction.</p>
+              </div>
             </div>
             <div className="flex items-center gap-4">
-                <SidebarTrigger className="md:hidden"/>
                 <Avatar>
                     <AvatarImage src="https://picsum.photos/100/100" data-ai-hint="person face" />
                     <AvatarFallback>JD</AvatarFallback>
@@ -234,7 +236,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
               />
             ) : (
               <Card className="h-full flex items-center justify-center">
-                <CardContent className="text-center">
+                <CardContent className="text-center p-4">
                   <p className="text-muted-foreground">Select a transaction to see details</p>
                 </CardContent>
               </Card>
@@ -245,5 +247,3 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
     </SidebarProvider>
   )
 }
-
-    

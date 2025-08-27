@@ -109,8 +109,8 @@ export function TransactionDetail({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="lg:col-span-2 space-y-6">
+    <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+      <div className="lg:col-span-2 space-y-4 md:space-y-6">
         {transaction.isFraud && (
           <Alert variant="destructive">
             <ShieldAlert className="h-4 w-4" />
@@ -159,7 +159,7 @@ export function TransactionDetail({
                         {transaction.explanation}
                         </p>
                     )}
-                    <div className="flex gap-2 pt-4">
+                    <div className="flex flex-wrap gap-2 pt-4">
                         <Button onClick={handlePlaceHold}><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
                         <Button onClick={handleApprove} variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
                         <Button onClick={handleDismiss} variant="ghost">Dismiss Alert</Button>
@@ -178,18 +178,18 @@ export function TransactionDetail({
                     <div className="flex items-center gap-3">
                         <User className="h-8 w-8 text-muted-foreground"/>
                         <div>
-                            <p className="font-semibold">{transaction.sender.name}</p>
-                            <p className="text-sm text-muted-foreground">{transaction.sender.accountNumber}</p>
+                            <p className="font-semibold text-sm md:text-base">{transaction.sender.name}</p>
+                            <p className="text-xs md:text-sm text-muted-foreground">{transaction.sender.accountNumber}</p>
                         </div>
                     </div>
-                    <div className="flex flex-col items-center">
-                        <p className="font-bold text-lg text-primary">${transaction.amount.toFixed(2)}</p>
+                    <div className="flex flex-col items-center px-2">
+                        <p className="font-bold text-base md:text-lg text-primary">${transaction.amount.toFixed(2)}</p>
                         <ChevronRight className="h-8 w-8 text-muted-foreground"/>
                     </div>
                      <div className="flex items-center gap-3 text-right">
                         <div>
-                            <p className="font-semibold">{transaction.recipient.name}</p>
-                            <p className="text-sm text-muted-foreground">{transaction.recipient.accountNumber}</p>
+                            <p className="font-semibold text-sm md:text-base">{transaction.recipient.name}</p>
+                            <p className="text-xs md:text-sm text-muted-foreground">{transaction.recipient.accountNumber}</p>
                         </div>
                         <User className="h-8 w-8 text-muted-foreground"/>
                     </div>
@@ -206,11 +206,11 @@ export function TransactionDetail({
           <CardContent className="space-y-4 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-2"><Fingerprint /> Transaction ID</span>
-              <span className="font-mono text-xs">{transaction.id}</span>
+              <span className="font-mono text-xs truncate pl-4">{transaction.id}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-2"><Clock/> Timestamp</span>
-              <span>{isClient ? format(parseISO(transaction.timestamp), "MMM d, yyyy 'at' h:mm a") : '...'}</span>
+              <span className="text-right">{isClient ? format(parseISO(transaction.timestamp), "MMM d, yyyy 'at' h:mm a") : '...'}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-2"><AlertCircle /> Status</span>
@@ -218,7 +218,7 @@ export function TransactionDetail({
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-2"><Globe /> Location</span>
-              <span>{transaction.location}</span>
+              <span className="text-right">{transaction.location}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-2">IP Address</span>
