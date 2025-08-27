@@ -68,13 +68,24 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
         isScored: true,
       });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error(`Error analyzing transaction ${transaction.id}:`, error);
-      toast({
-        title: "Analysis Error",
-        description: `Could not analyze transaction ${transaction.id}. This might be due to API quota limits. Check the console for details.`,
-        variant: "destructive",
-      });
+      
+      const errorMessage = error.message || '';
+      if (errorMessage.includes('429') || errorMessage.includes('Too Many Requests')) {
+         toast({
+          title: "Daily Quota Exceeded",
+          description: "You have used all your free analyses for today. Please try again tomorrow.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Analysis Error",
+          description: `Could not analyze transaction ${transaction.id}. Please check the console for details.`,
+          variant: "destructive",
+        });
+      }
+      
       // Reset score state on error
       updateTransaction({ id: transaction.id, isScored: false, fraudScore: undefined, explanation: undefined });
     } finally {
@@ -234,3 +245,5 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
     </SidebarProvider>
   )
 }
+
+    
