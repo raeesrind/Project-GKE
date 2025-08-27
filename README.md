@@ -380,3 +380,4 @@ jobs:
 *   Use Workload Identity / service accounts for GKE rather than embedding service account keys.
 *   Least-privilege RBAC for agent service accounts.
 *   Rate-limit model calls (to avoid runaway cost).
+# Project-GKE
