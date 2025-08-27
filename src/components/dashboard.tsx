@@ -133,11 +133,14 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
               }
               
               return (
-              <button
+              <div
                 key={transaction.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedTransactionId(transaction.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedTransactionId(transaction.id)}}
                 className={cn(
-                  "w-full text-left p-2 rounded-lg transition-colors",
+                  "w-full text-left p-2 rounded-lg transition-colors cursor-pointer",
                   selectedTransactionId === transaction.id
                     ? "bg-primary/10"
                     : "hover:bg-muted"
@@ -186,7 +189,7 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                     )}
                   </div>
                 </div>
-              </button>
+              </div>
             )})}
             </div>
           </ScrollArea>
