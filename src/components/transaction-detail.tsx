@@ -19,7 +19,6 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { scoreTransactionFraud } from "@/ai/flows/score-transaction-fraud";
-import { generateFraudExplanation } from "@/ai/flows/generate-fraud-explanation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -119,6 +118,29 @@ export function TransactionDetail({
     }
   };
 
+  const handlePlaceHold = () => {
+    updateTransaction({ id: transaction.id, status: 'ON_HOLD' });
+    toast({
+      title: "Transaction Held",
+      description: `Transaction ${transaction.id} has been placed on hold.`,
+    });
+  };
+
+  const handleApprove = () => {
+    updateTransaction({ id: transaction.id, status: 'COMPLETED' });
+    toast({
+      title: "Transaction Approved",
+      description: `Transaction ${transaction.id} has been approved.`,
+    });
+  };
+  
+  const handleDismiss = () => {
+    toast({
+      title: "Alert Dismissed",
+      description: `The alert for transaction ${transaction.id} has been dismissed.`,
+    });
+  };
+
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2 space-y-6">
@@ -148,7 +170,7 @@ export function TransactionDetail({
               ) : (
                 <div className="space-y-4">
                     <div className="flex items-center gap-2">
-                        <ScoreIcon className={`h-6 w-6 ${scorePercentage > 40 ? 'text-accent' : 'text-green-500'}`}/>
+                        <ScoreIcon className={`h-6 w-6 ${scorePercentage > 75 ? 'text-destructive' : scorePercentage > 40 ? 'text-accent' : 'text-green-500'}`}/>
                         <h3 className="text-2xl font-bold">{scoreText}</h3>
                         <Badge variant={scorePercentage > 75 ? "destructive" : scorePercentage > 40 ? "default" : "secondary"}>
                             Score: {scorePercentage}
@@ -162,9 +184,9 @@ export function TransactionDetail({
                         </p>
                     )}
                     <div className="flex gap-2 pt-4">
-                        <Button><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
-                        <Button variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
-                        <Button variant="ghost">Dismiss Alert</Button>
+                        <Button onClick={handlePlaceHold}><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
+                        <Button onClick={handleApprove} variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
+                        <Button onClick={handleDismiss} variant="ghost">Dismiss Alert</Button>
                     </div>
                 </div>
               )
