@@ -14,6 +14,12 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 
 (Starter apps and hackathon requirements: used Bank of Anthos / Online Boutique as allowed starter apps).
 
+## User Flows (3 key flows)
+
+*   **Normal transaction (no fraud)**: Transaction -> Event Router -> Perception -> Decision says allow -> Executor does nothing -> transaction posted -> dashboard logs allowed with Gemini explanation.
+*   **Fraud suspected (auto-hold)**: Transaction -> Perception -> Decision returns hold with risk=0.92 -> Executor calls Bank API via MCP to place temporary hold -> case created in cases service -> operator notified -> operator views explanation and either release or escalate.
+*   **Operator-driven Kubernetes fix (kubectl-ai demo)**: Operator types: “scale fraud-executor to 4 replicas” -> kubectl-ai suggests safest kubectl apply manifest -> operator reviews and confirms -> system executes.
+
 ## Architecture
 
 **Namespaces**: bank (starter app), agents, infra.
