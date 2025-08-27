@@ -131,9 +131,13 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
             {filteredTransactions.map((transaction) => {
               const score = transaction.fraudScore ?? 0;
               let badgeVariant: "default" | "secondary" | "destructive" | "outline" = "secondary";
-              if (transaction.isFraud) badgeVariant = "destructive";
-              else if (score > 0.75) badgeVariant = "destructive";
-              else if (score > 0.4) badgeVariant = "default";
+              
+              if (transaction.isFraud) {
+                badgeVariant = "destructive";
+              } else if (transaction.isScored) {
+                 if (score > 0.75) badgeVariant = "destructive";
+                 else if (score > 0.4) badgeVariant = "default";
+              }
               
               return (
               <button
@@ -166,10 +170,14 @@ export function Dashboard({ transactions: initialTransactions }: DashboardProps)
                     </p>
                     {transaction.isScored ? (
                       <Badge variant={badgeVariant} className="mt-1 text-xs">
-                        {transaction.isFraud ? "Fraud" : `Score: ${Math.round(score * 100)}`}
+                        {transaction.isFraud ? "Known Fraud" : `Score: ${Math.round(score * 100)}`}
                       </Badge>
                     ) : (
-                      isAnalyzing && <Badge variant="outline" className="mt-1 text-xs">Analyzing...</Badge>
+                      isAnalyzing ? (
+                        <Badge variant="outline" className="mt-1 text-xs">Analyzing...</Badge>
+                      ) : (
+                        transaction.isFraud && <Badge variant="destructive" className="mt-1 text-xs">Known Fraud</Badge>
+                      )
                     )}
                   </div>
                 </div>

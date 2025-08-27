@@ -2,13 +2,12 @@
 import type { Transaction } from '@/lib/types';
 import { faker } from '@faker-js/faker';
 
-// Seed for consistent fake data
+// Seed for consistent fake data generation where needed
 faker.seed(123);
 
 // This data is a sampled and adapted from the Kaggle Credit Card Fraud Detection dataset.
 // Source: https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud
-// The original dataset has anonymized features (V1-V28). We've mapped them to a more
-// descriptive format for this demo application.
+// The data includes a mix of legitimate (Class=0) and fraudulent (Class=1) transactions.
 const rawTransactions = [
   { "Time": 406, "Amount": 1.98, "Class": 1 },
   { "Time": 472, "Amount": 239.93, "Class": 1 },
@@ -34,13 +33,14 @@ const rawTransactions = [
 
 const startDate = new Date('2024-08-20T10:00:00.000Z');
 
+// Generates somewhat realistic sender/recipient info
 const generateAccount = () => ({
   id: faker.string.uuid(),
   name: faker.finance.accountName().replace(/ Account/g, ''),
   accountNumber: `...${faker.finance.accountNumber(4)}`
 });
 
-export const transactions: Transaction[] = rawTransactions.map((t, i) => {
+export const transactions: Transaction[] = rawTransactions.map((t) => {
   const timestamp = new Date(startDate.getTime() + t.Time * 1000).toISOString();
   
   const sender = generateAccount();
