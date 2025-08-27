@@ -18,8 +18,15 @@ const ScoreTransactionFraudInputSchema = z.object({
 export type ScoreTransactionFraudInput = z.infer<typeof ScoreTransactionFraudInputSchema>;
 
 const ScoreTransactionFraudOutputSchema = z.object({
-  fraudScore: z.number().describe('The fraud score of the transaction (0-1).'),
-  explanation: z.string().describe('A human-readable explanation of the fraud score.'),
+  transaction_id: z.string().describe("The ID of the transaction."),
+  risk_score: z.number().describe('The fraud score of the transaction (0.0-1.0).'),
+  decision: z.enum(['ALLOW', 'HOLD', 'ESCALATE', 'REJECT']).describe("The recommended action."),
+  explanation: z.string().describe('A single sentence explaining the top 1-3 reasons for the decision.'),
+  confidence: z.number().describe("The model's confidence in its decision (0.0-1.0)."),
+  action: z.object({
+    type: z.string(),
+    details: z.record(z.any()).optional(),
+  }).describe("A structured object for the recommended action."),
 });
 
 export type ScoreTransactionFraudOutput = z.infer<typeof ScoreTransactionFraudOutputSchema>;
@@ -32,13 +39,9 @@ const prompt = ai.definePrompt({
   name: 'scoreTransactionFraudPrompt',
   input: {schema: ScoreTransactionFraudInputSchema},
   output: {schema: ScoreTransactionFraudOutputSchema},
-  prompt: `You are a fraud detection expert analyzing bank transactions.
-
-  Analyze the following transaction data and provide a fraud score between 0 and 1, where 0 is not fraudulent and 1 is highly fraudulent. Also, provide a human-readable explanation for the score.
+  prompt: `You are FraudGuard Decision Agent. Your job is to analyze a JSON transaction context and return a VALID JSON object (no markdown, no extra text) with fields: transaction_id, risk_score (float 0..1), decision (ALLOW/HOLD/ESCALATE/REJECT), explanation (single sentence), confidence (0..1), action (object). Keep explanation short and mention the top 1-3 reasons. If uncertain, set decision to ESCALATE and confidence < 0.6.
 
   Transaction Data: {{{transactionData}}}
-
-  Ensure that the fraudScore is a number between 0 and 1 and the explanation is clear and concise.
   `,
 });
 

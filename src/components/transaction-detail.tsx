@@ -57,27 +57,23 @@ export function TransactionDetail({
   const handleAnalyzeTransaction = async () => {
     setIsAnalyzing(true);
     try {
+      const transactionInput = { ...transaction };
+      // Remove fields that the model doesn't need and shouldn't see
+      delete transactionInput.isScored;
+      delete transactionInput.fraudScore;
+      delete transactionInput.explanation;
+
       // Step 1: Score the transaction
       const scoreResult = await scoreTransactionFraud({
-        transactionData: JSON.stringify(transaction),
+        transactionData: JSON.stringify(transactionInput),
       });
 
       updateTransaction({
         id: transaction.id,
-        fraudScore: scoreResult.fraudScore,
+        fraudScore: scoreResult.risk_score,
+        explanation: scoreResult.explanation,
         isScored: true,
       });
-
-      // Step 2: Generate explanation if score is high
-      if (scoreResult.fraudScore > 0.4) {
-        const transactionDetails = `Amount: $${transaction.amount}, From: ${transaction.sender.name}, To: ${transaction.recipient.name}, Location: ${transaction.location}, Device: ${transaction.device}, IP: ${transaction.ipAddress}`;
-        const explanationResult = await generateFraudExplanation({
-          transactionDetails,
-          fraudScore: scoreResult.fraudScore,
-          mlRulesTriggered: "High transaction amount from a new device/location.",
-        });
-        updateTransaction({ id: transaction.id, explanation: explanationResult.explanation });
-      }
 
     } catch (error) {
       console.error("Error analyzing transaction:", error);
@@ -159,16 +155,17 @@ export function TransactionDetail({
                         </Badge>
                     </div>
                     <Progress value={scorePercentage} indicatorClassName={progressColor} />
-                    <div className="flex gap-2 pt-4">
-                        <Button><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
-                        <Button variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
-                        <Button variant="ghost">Dismiss Alert</Button>
-                    </div>
+                    
                     {transaction.explanation && (
                         <p className="text-sm text-muted-foreground bg-secondary p-4 rounded-lg border mt-4">
                         {transaction.explanation}
                         </p>
                     )}
+                    <div className="flex gap-2 pt-4">
+                        <Button><Hand className="mr-2 h-4 w-4"/> Place Hold</Button>
+                        <Button variant="secondary"><CheckCircle2 className="mr-2 h-4 w-4"/> Approve</Button>
+                        <Button variant="ghost">Dismiss Alert</Button>
+                    </div>
                 </div>
               )
             )}
