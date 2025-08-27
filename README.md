@@ -11,6 +11,45 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 *   Has measurable outcomes (reduction of fraudulent transactions accepted in demo flow) and clear production-ready guardrails (human approval for destructive ops, rollback paths).
 *   (Starter apps and hackathon requirements: used Bank of Anthos / Online Boutique as allowed starter apps).
 
+## Running Locally
+
+To run this application on your local machine, follow these steps.
+
+### Prerequisites
+
+*   Node.js (v18 or later recommended)
+*   npm (usually comes with Node.js)
+
+### Setup & Installation
+
+1.  **Clone the repository:**
+    ```bash
+    git clone <your-repository-url>
+    cd fraudguard
+    ```
+
+2.  **Install dependencies:**
+    ```bash
+    npm install
+    ```
+
+3.  **Set up environment variables:**
+    Create a new file named `.env` in the root of your project and add the following line. While the app is currently configured to return mock AI responses for the demo, this key is still required by the Genkit framework.
+    ```
+    GEMINI_API_KEY=YOUR_API_KEY
+    ```
+    Replace `YOUR_API_KEY` with a valid Google AI Gemini API key if you wish to use the live AI service.
+
+### Running the Development Server
+
+Once the setup is complete, you can start the local development server:
+
+```bash
+npm run dev
+```
+
+The application will be available at [http://localhost:9002](http://localhost:9002).
+
 ## User Flows (3 key flows)
 
 *   **Normal transaction (no fraud)**: Transaction -> Event Router -> Perception -> Decision says allow -> Executor does nothing -> transaction posted -> dashboard logs allowed with Gemini explanation.
