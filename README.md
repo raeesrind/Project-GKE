@@ -19,9 +19,45 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 
 ## Architecture
 
-**Namespaces**: bank (starter app), agents, infra.
+### Architecture Diagram
+```mermaid
+flowchart LR
+  subgraph bank[bank namespace]
+    BOA[Bank of Anthos\n(core services)]
+    BOAAPI[(Bank API Service)]
+    Events[[Txn Events\n(webhook/poller)]]
+  end
 
-**Components**:
+  subgraph agents[agents namespace]
+    ER[Event Router]
+    PA[Perception Agent]
+    DA[Decision Agent\n(Gemini + rules)]
+    EX[Executor Agent]
+    A2A[A2A Broker/Orchestrator]
+    MCP[(MCP Server)]
+    AUD[(Audit DB)]
+  end
+
+  subgraph infra[infra/ops]
+    Mon[Prom/Grafana/OTel]
+    KAI[kubectl-ai]
+  end
+
+  Events -->|publish| ER -->|normalize| PA -->|ctx->| MCP
+  MCP --> DA
+  DA -->|DECISION_READY| A2A --> EX
+  EX -->|actions via| BOAAPI
+  EX --> AUD
+  PA --> Mon
+  DA --> Mon
+  EX --> Mon
+  A2A --> Mon
+  KAI -->|human-approved ops| GKE[(GKE)]
+
+  BOAAPI --- BOA
+```
+
+### Components
 
 *   **Starter app — Bank of Anthos** running unchanged in bank namespace.
 *   **Event Router (Infra)** — Lightweight adapter that listens to Bank events (webhooks / poller) and publishes to Pub/Sub (GCP) or Redis Streams.
@@ -55,12 +91,12 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
     *   Publish `DECISION_READY` A2A message.
 *   **Important**: Use Gemini to generate explainable textual rationales plus structured JSON. Keep output schema strict; validate with a JSON schema.
 *   **Suggested Gemini system prompt (short)**:
-    > You are FraudGuard Decision Agent. Your job is to analyze a JSON transaction context and return a VALID JSON object (no markdown, no extra text) with fields: transaction_id, risk_score (float 0..1), decision (ALLOW/HOLD/ESCALATE/REJECT), explanation (single sentence), confidence (0..1), action (object). Keep explanation short and mention the top 1-3 reasons. If uncertain, set decision to ESCALATE and confidence < 0.6.
+    > SYSTEM:
+You are FraudGuard Decision Agent. Analyze a JSON transaction context and return a VALID JSON object (no markdown) with fields:
+transaction_id (string), risk_score (0..1), decision (ALLOW|HOLD|ESCALATE|REJECT), explanation (<=240 chars), confidence (0..1), action (object), suggested_tags (array), audit.model, audit.prompt_id.
+If uncertain, use ESCALATE with confidence < 0.6. Keep output strictly valid JSON. Do not include extra text.
 *   **User content (the context)**
-    > User: Here is the MCP context for transaction: <paste MCP context JSON>
-    > Return result JSON only. Validate numeric ranges: risk_score in 0..1; confidence in 0..1.
-*   (Use the genai client or HTTP API to call Gemini with these messages. Save prompt_id from response for audit.)
-*   Cite Gemini docs for API usage.
+    > User: Here is the MCP context for transaction. Return result JSON only: <context JSON>
 
 ### Executor Agent
 
@@ -92,291 +128,83 @@ Add an intelligent, explainable, agentic fraud-mitigation layer to Bank of Antho
 
 ## Data models / A2A messages
 
-### Transaction event (published by Event Router)
+### Transaction event (from Event Router)
 
 ```json
 {
   "id": "txn_123456789",
-  "timestamp": "2025-09-01T12:34:56Z",
-  "amount": 950.00,
+  "timestamp": "2025-08-31T12:34:56Z",
+  "amount": 950.0,
   "currency": "USD",
   "from_account": "acct_abc",
   "to_account": "acct_xyz",
   "merchant": "merchant_45",
   "geo": {"country": "PK", "city": "Karachi", "ip": "1.2.3.4"},
-  "device": {"fingerprint": "dfp_xyz", "user_agent": "..."},
+  "device": {"fingerprint": "dfp_xyz", "user_agent": "Mozilla/..."},
   "metadata": {}
 }
 ```
 
-### Perception → Decision context sent to MCP (MCP payload shape is implementation-specific; keep JSON)
+### Perception → MCP context
 
 ```json
 {
   "context_id": "ctx_txn_123456789",
-  "transaction": { "...above txn..." },
+  "transaction": { "...txn fields..." },
   "account_history": [
-    {"txn_id":"txn_old_1", "amount": 10.0, "time": "2025-08-30T10:00:00Z", "outcome": "allowed"},
-    "..."
+    {"txn_id":"txn_old_1","amount":10.0,"time":"2025-08-30T10:00:00Z","outcome":"allowed"}
   ],
   "derived_features": {
     "avg_txn_7d": 120.5,
     "txn_count_24h": 8,
-    "ip_velocity_score": 0.92
+    "ip_velocity_score": 0.92,
+    "new_device": true,
+    "amount_z": 3.8
   }
 }
 ```
 
-### Decision Agent structured output (JSON)
+### Decision Agent output (strict JSON)
 
 ```json
 {
   "transaction_id": "txn_123456789",
   "risk_score": 0.92,
   "decision": "HOLD",
-  "action": {"type": "place_hold", "hold_id": "hold_987"},
-  "explanation": "Large amount from new device plus high IP velocity. Behavior matches stolen-card pattern; recommended hold and manual review.",
+  "action": {"type": "place_hold", "hold_minutes": 60},
+  "explanation": "Large amount on new device with high IP velocity.",
   "confidence": 0.86,
-  "suggested_tags": ["stolen_card", "new_device"],
-  "audit": {"model": "gemini-2.5-flash", "prompt_id": "p_20250901_001"}
+  "suggested_tags": ["stolen_card","new_device"],
+  "audit": {"model":"gemini-2.5-flash","prompt_id":"p_20250831_001"}
 }
 ```
 
-### A2A message envelope
+### A2A envelope
 
 ```json
 {
   "a2a_version": "1.0",
-  "from_agent": "decision-agent-1",
-  "to_agent": "executor-agent-1",
-  "message_type": "ACTION_REQUEST",
-  "payload": { "...structured output..." },
   "message_id": "msg_0001",
-  "timestamp": "2025-09-01T12:34:58Z"
+  "timestamp": "2025-08-31T12:34:58Z",
+  "from_agent": "decision-agent",
+  "to_agent": "executor-agent",
+  "message_type": "ACTION_REQUEST",
+  "payload": { "...decision JSON above..." }
 }
 ```
 
-## Example code snippets (skeletons)
-
-### Decision agent (minimal, Python, sync example)
-
-```python
-# decision_agent.py (skeleton)
-import os, json, requests
-from genai import Client  # google genai client
-
-GEMINI_KEY = os.getenv("GEMINI_API_KEY")
-client = Client(api_key=GEMINI_KEY)
-
-def call_gemini(context_json):
-    system = {"role":"system","content":"You are FraudGuard Decision Agent ..."}
-    user = {"role":"user","content": json.dumps(context_json)}
-    response = client.models.generate_content(model="gemini-2.5-flash", contents=user["content"])
-    text = response.text  # depends on client API
-    # parse JSON
-    result = json.loads(text)
-    return result
-```
-
-(Expand to full Flask/FastAPI service with endpoints /health and /handle_ctx.)
-
-### Executor agent (example)
-
-```python
-# executor_agent.py (skeleton)
-import requests, os, json
-MCP_URL = os.getenv("MCP_ENDPOINT", "http://mcp.svc.cluster.local:8080")
-BANK_API_URL = os.getenv("BANK_API_URL", "http://bank-api.bank.svc.cluster.local")
-GEMINI_SECRET = os.getenv("GEMINI_API_KEY")
-def place_hold(txn_id, hold_duration_minutes=60):
-    # call Bank API via MCP or direct
-    resp = requests.post(f"{BANK_API_URL}/transactions/{txn_id}/hold", json={"duration":hold_duration_minutes})
-    return resp.json()
-```
-
-### Dockerfile (single-template for agents)
-
-```dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-ENV PYTHONUNBUFFERED=1
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
-```
-
-### requirements.txt for agents:
-
-```
-fastapi
-uvicorn[standard]
-requests
-genai
-google-cloud-pubsub  # or redis
-pydantic
-opentelemetry-api
-opentelemetry-sdk
-```
-
-## Kubernetes manifests (copy/paste skeletons)
-
-### Namespace
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: agents
-```
-
-### Gemini secret
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: gemini-secret
-  namespace: agents
-type: Opaque
-stringData:
-  api_key: "GEMINI_API_KEY_PLACEHOLDER"
-```
-
-### Decision Agent Deployment + Service (example)
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: decision-agent
-  namespace: agents
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: decision-agent
-  template:
-    metadata:
-      labels:
-        app: decision-agent
-    spec:
-      serviceAccountName: fraud-agents-sa
-      containers:
-      - name: decision
-        image: gcr.io/YOUR_PROJECT/decision-agent:latest
-        env:
-        - name: GEMINI_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: gemini-secret
-              key: api_key
-        - name: MCP_ENDPOINT
-          value: "http://mcp.agents.svc.cluster.local:8080"
-        ports:
-        - containerPort: 8080
-        resources:
-          requests:
-            cpu: "250m"
-            memory: "256Mi"
-          limits:
-            cpu: "1"
-            memory: "1Gi"
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: decision-agent
-  namespace: agents
-spec:
-  selector:
-    app: decision-agent
-  ports:
-    - port: 8080
-      targetPort: 8080
-```
-
-### HorizontalPodAutoscaler (example)
-
-```yaml
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: decision-hpa
-  namespace: agents
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: decision-agent
-  minReplicas: 1
-  maxReplicas: 5
-  metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 60
-```
-
-### ServiceAccount & RBAC notes
-
-Create `fraud-agents-sa` with minimal permissions: only call Bank APIs via ClusterIP Service + access secrets. Disallow broad `cluster-admin`. If you must trigger K8s operations, give a separate `operator-sa` with tightly-scoped RBAC for a specific namespace and only `patch`/`scale` verbs.
-
-### CI/CD (GitHub Actions) — skeleton
-
-`.github/workflows/ci-cd.yml`:
-
-```yaml
-name: Build and Deploy to GKE
-on: [push]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v1
-        with:
-          project_id: ${{ secrets.GCP_PROJECT }}
-          service_account_key: ${{ secrets.GCP_SA_KEY }}
-      - name: Build images
-        run: |
-          gcloud builds submit --tag gcr.io/$GCP_PROJECT/decision-agent:latest ./agents/decision
-      - name: Deploy to GKE
-        run: |
-          kubectl apply -f k8s/agents/namespace.yaml
-          kubectl apply -f k8s/agents/decision-deployment.yaml
-```
-
-(You can swap in Cloud Build config if preferred.)
-
-## Observability & Monitoring (what to display in demo)
-
-*   **Dashboard tiles**: transactions processed per minute, average decision latency (ms), risk_score distribution hist (0–1), number of holds placed, operator approvals/denials.
-*   **Traces**: show a trace for a high-risk txn through Perception → Decision → Executor with durations.
-*   **Logs**: store audit logs with `prompt_id`, `model_version`, `decision`, `confidence`.
-
 ## Human-in-the-loop & Safety
 
-*   Require operator approval for `decision == ESCALATE` or when `risk_score` > 0.9 AND `amount` > $X.
-*   Executor should default to non-destructive operations unless a signed operator token is present.
-*   Keep a time-limited hold (e.g., 60 minutes) and auto-release if not escalated.
-*   Maintain immutable audit logs with `prompt_id` + `model_version` for reproducibility.
+*   Human-in-the-loop for ESCALATE or (risk_score>0.9 AND amount > $5k)
+*   Time-boxed holds auto-release after 60 minutes if unreviewed
+*   Rate limits on model calls and retries with exponential backoff
+*   Immutable audit: decision JSON + prompt_id + model version + input hash
 
-## Test plan & test data (quick)
+## Demo Script (3 minutes)
 
-*   Unit tests for JSON schema validator (decision outputs).
-*   Integration test: mock Bank API + MCP server — push synthetic transactions:
-    *   Low-risk normal transaction → expect ALLOW
-    *   Stolen-card pattern (new device + high IP velocity + amount > threshold) → expect HOLD or ESCALATE
-*   Load test: replay 1k TPS to ensure autoscaling triggers and HPA works.
-
-## Security & secrets
-
-*   Store Gemini keys in Kubernetes Secrets and optionally in KMS (Cloud KMS) / Secret Manager.
-*   Use Workload Identity / service accounts for GKE rather than embedding service account keys.
-*   Least-privilege RBAC for agent service accounts.
-*   Rate-limit model calls (to avoid runaway cost).
-# Project-GKE
+*   **00:00 – 00:20** Intro slide: “FraudGuard—External AI Brain on GKE (No code changes to Bank of Anthos).”
+*   **00:20 – 01:10** Architecture tour (Mermaid diagram). Emphasize agents namespace, A2A, MCP, HPA.
+*   **01:10 – 01:50** Live flow (normal): trigger a normal txn → dashboard shows ALLOW with Gemini explanation and trace (Perception→Decision latency).
+*   **01:50 – 02:30** Live flow (fraud): send high-risk txn (new device + big amount) → Decision returns HOLD (0.92) → Executor places temporary hold via Bank API → case appears in UI; show audit log with prompt_id.
+*   **02:30 – 02:50** kubectl-ai moment: “scale decision-agent to 4 replicas” → show suggestion → confirm → HPA/replicas update.
+*   **02:50 – 03:00** Close with metrics: drop in accepted fraud, P95 latency, and safety guardrails.
